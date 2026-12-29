@@ -1,8 +1,6 @@
-# Robotics Foundation · 从六关节轨迹走向机器人软件
+# 机器人软件基础学习记录
 
-> 一份持续更新的机器人软件学习记录：从 Linux、C++ 和 Eigen 出发，用可运行的小工程逐步走向 ROS 2、MoveIt 2、仿真与真机。
-
-**当前进度：基础工程与六关节轨迹分析已完成；ROS 2 及后续阶段在计划中。**
+这里记录 Linux、Git、C++、CMake、Eigen 和 Python 的基础练习、六关节轨迹分析，以及单关节控制、ROS 2 轨迹执行和 MoveIt 2 仿真实验。
 
 ![六关节角度随时间变化](trajectory_project/plots/all_joints.png)
 
@@ -22,22 +20,21 @@
 
 ![平均角速度与练习阈值](trajectory_project/plots/velocity_limit_check.png)
 
-> 数据为手工构造的学习样例；`0.16 rad/s` 是演示比较流程的练习阈值，不代表任何真实机械臂的速度限制。图中的速度是相邻采样点之间的**平均角速度**。
+> 六关节数据为手工构造的学习样例。图中的速度是相邻采样点之间的平均角速度，`0.16 rad/s` 用于演示阈值检查。
 
-## 学习路线
+## 已完成的学习与实验
 
-| 阶段 | 状态 | 已有成果或下一目标 |
-| --- | --- | --- |
-| Linux 与 Git | ✅ 已学习 | WSL/Ubuntu 环境、命令行、权限与路径、提交和远程同步 |
-| C++ 与 STL | ✅ 已学习 | 引用、指针、`const`、生命周期；`vector`、`map`、算法、Lambda、智能指针 |
-| CMake 与 Eigen | ✅ 已实践 | 多文件静态库、可重复构建、二维/三维坐标变换与位姿组合 |
-| Python 轨迹分析 | ✅ 已实践 | CSV、NumPy、Matplotlib、角度与平均角速度图、阈值检查 |
-| ROS 2 | ⏳ 下一阶段 | C++ 节点、Topic、Service、Action、Parameter、TF2 与 rosbag2 |
-| MoveIt 2 | 📌 计划中 | 机械臂运动规划与轨迹执行接口 |
-| 仿真 | 📌 计划中 | 在仿真中验证规划、控制与状态反馈 |
-| 真机 | 📌 计划中 | 在基础与仿真验证之后连接真实机械臂 |
+| 主题 | 实践内容 |
+| --- | --- |
+| Linux 与 Git | 在 WSL/Ubuntu 中搭建开发环境，练习路径、权限、进程和 Git 提交与远程同步 |
+| C++ 与 STL | 用引用、指针、容器、标准算法和 Lambda 处理关节数据 |
+| CMake 与 Eigen | 构建多文件静态库，验证二维与三维坐标变换、逆变换和位姿组合 |
+| Python 轨迹分析 | 从六关节 CSV 读取角度，计算相邻采样区间的平均角速度并绘图 |
+| 轨迹生成与单关节控制 | 练习轨迹时间缩放、两连杆运动学与五次插值，比较纯 PD 和加入力矩前馈的跟踪结果 |
+| ROS 2 轨迹执行 | 用 `JointTrajectory` 和 `JointState` 对齐关节参考和状态，验证 `FollowJointTrajectory` 的执行与取消 |
+| MoveIt 2 单关节仿真 | 对照只规划和规划后执行两组实验，核对控制器接收记录与读回角度 |
 
-这条路线来自项目中的阶段性学习讨论。后四项是**计划**，仓库目前没有把它们写成已经实现的功能。[完整学习复盘](docs/learning-journey.md)
+单关节实验的条件与结果见[单关节仿真记录](docs/learning-journey.md#单关节仿真记录)。
 
 ## 仓库导航
 
@@ -51,13 +48,13 @@ robotics-foundation-sep/
 
 - [C++ 练习索引](c++/README.md)
 - [轨迹项目与结果说明](trajectory_project/README.md)
-- [从基础到真机的学习复盘](docs/learning-journey.md)
+- [学习复盘与仿真结果](docs/learning-journey.md)
 - [环境与工具学习记录](docs/environment-setup.md)
 
 
 ## 简短运行方式
 
-在 Ubuntu 22.04 / WSL 中安装 C++ 编译器、CMake、Eigen 3 与 Python 3 后，进入 `trajectory_project`：
+在 Ubuntu 22.04 或 WSL 中安装 C++ 编译器、CMake、Eigen 3 与 Python 3 后，从 `trajectory_project` 目录运行。
 
 ```bash
 cmake -S . -B build
@@ -71,7 +68,3 @@ python -m pip install -r requirements.txt
 mkdir -p plots
 python scripts/plot_trajectory.py
 ```
-
-这些命令只是复现入口；仓库重点记录**学过什么、做出了什么、还有什么尚未完成**。
-
-如果你也在从 C++ 基础走向机器人软件，欢迎 Star 关注后续 ROS 2、MoveIt 2 和仿真阶段。反馈或交流可以在 Issues 中提出。

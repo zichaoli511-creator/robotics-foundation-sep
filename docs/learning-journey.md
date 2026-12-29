@@ -1,6 +1,6 @@
-# 学习复盘：从项目算法到真实机械臂
+# 机器人软件学习复盘
 
-这份记录综合了本项目中从环境搭建、Linux、Git、C++/STL、CMake/Eigen 到 Python 轨迹分析的学习对话。它记录**已经理解和实践的内容**，并将 ROS 2、MoveIt 2、仿真和真机明确列为后续路线。
+这里回顾环境搭建、C++ 工程、坐标变换与轨迹分析，并记录在 WSL Ubuntu 22.04 和 ROS 2 Humble 下做过的单关节仿真实验。
 
 ## 1. 环境与工程习惯
 
@@ -9,7 +9,7 @@
 - 认识 Linux 路径与 Windows 路径的区别；曾在 `/mnt/c` 练习 `chmod` 时发现权限显示受挂载方式影响，转到 Linux 家目录继续验证。
 - 使用 Git 的工作区、暂存区和提交历史记录变化；理解 `status → diff → add → commit → push`，也体验了撤销暂存与远程同步。
 
-对应资料：[环境学习记录](2026-09-15-environment-setup.md) · [踩坑与收获](troubleshooting.md) · [环境检查脚本](../scripts/check_environment.sh)
+对应资料：[环境学习记录](environment-setup.md) · [环境检查脚本](../scripts/check_environment.sh)
 
 ## 2. C++ 核心与 STL
 
@@ -44,13 +44,20 @@
 
 对应结果：[六关节角度图](../trajectory_project/plots/all_joints.png) · [速度与阈值图](../trajectory_project/plots/velocity_limit_check.png)
 
-## 下一段路
+## 单关节仿真记录
 
-| 阶段 | 计划重点 | 当前状态 |
-| --- | --- | --- |
-| ROS 2 | C++ 节点与消息通信，逐步加入 Topic、Service、Action、Parameter、Launch、TF2 和 rosbag2 | 尚未开始实现 |
-| MoveIt 2 | 在理解运动学和机器人模型后接入规划与执行接口 | 计划中 |
-| 仿真 | 在可复现实验中验证规划、控制、状态反馈与数据记录 | 计划中 |
-| 真机 | 完成基础和仿真验证后，再连接真实机械臂 | 计划中 |
+### 轨迹生成与闭环跟踪
 
-路线会随实践调整；仓库用代码、图和阶段复盘标记实际进度，不把规划写成已完成成果。
+用五次多项式为 `joint_3` 生成 437 个参考点，时长 8.68 s。C++ 节点发送带关节名和时间的 `JointTrajectory`，仿真节点用动力学模型计算关节状态，并通过 `JointState` 发布。Python 按原始参考时刻配齐了 437 个点。
+
+在每区间 160 个积分子步的条件下，纯比例—微分控制（PD）的角度均方根误差约为 0.003555 rad。加入按同一模型计算的力矩前馈后，误差约为 0.000001726 rad。
+
+### ROS 2 动作与标准控制器
+
+同一个 C++ 客户端把这条轨迹通过 `FollowJointTrajectory` 分别发送给纯 PD 动力学仿真和标准关节轨迹控制器（Joint Trajectory Controller，JTC）。两次都返回 `SUCCEEDED`。另外观察了中途取消时的回执、终态和最后一帧的位置。
+
+`ros2_control` 实验使用 `GenericSystem` 模拟硬件。它在下一拍回读位置命令。纯 PD 仿真的关节状态来自动力学积分，两种状态的来源分别决定了如何解读各自的误差曲线。
+
+### MoveIt 2 单关节规划与执行
+
+以读回的 0 rad 为起点，目标为 0.20 rad。只调用 `plan()` 的一轮生成了 10 个轨迹点，计划时长约 0.894 s。覆盖规划调用的状态都在 0 rad，控制器收到 0 个执行请求。另一轮生成自己的计划后调用 `execute(plan)`，控制器接收并执行了 1 个请求，返回结果后的前 10 帧都为 0.200028073 rad，与这轮的轨迹末点一致。
